@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mon Journal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-deep:#0b0a1f;
+    --bg-panel:#161233;
+    --bg-panel-alt:#1e1a42;
+    --bg-input:#221d4a;
+    --border-soft:rgba(255,255,255,0.08);
+    --text-main:#f2eefb;
+    --text-muted:#9b93c4;
+    --accent-pink:#f45b94;
+    --accent-gold:#ffd166;
+    --accent-teal:#5fe1c9;
+    --accent-lav:#b39dff;
+    --font-display:'Baloo 2', system-ui, sans-serif;
+    --font-body:'Quicksand', system-ui, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; padding:0; height:100%;
+    background:var(--bg-deep);
+    color:var(--text-main);
+    font-family:var(--font-body);
+    overflow-x:hidden;
+  }
+  #app{
+    position:relative;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:24px 16px 60px;
+  }
+  /* Starfield background */
+  #stars{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+  }
+  .star-bg{
+    position:absolute; border-radius:50%;
+    background:#fff; opacity:0.7;
+    animation:twinkle 3.5s ease-in-out infinite;
+  }
+  @keyframes twinkle{
+    0%,100%{opacity:0.15;}
+    50%{opacity:0.9;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .star-bg{animation:none; opacity:0.4;}
+  }
+  .content{position:relative; z-index:1; width:100%; max-width:480px;}
+
+  h1,h2,h3{font-family:var(--font-display); margin:0 0 8px;}
+  h1{font-size:1.7rem; font-weight:700;}
+  h2{font-size:1.3rem; font-weight:600;}
+  p.sub{color:var(--text-muted); margin:0 0 24px; font-size:0.95rem;}
+
+  .screen{display:none; width:100%; animation:fadeIn 0.4s ease;}
+  .screen.active{display:block;}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+
+  /* Profile selection */
+  .profile-grid{
+    display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:12px;
+  }
+  .profile-card{
+    background:linear-gradient(160deg, var(--bg-panel-alt), var(--bg-panel));
+    border:1px solid var(--border-soft);
+    border-radius:20px;
+    padding:28px 12px;
+    text-align:center;
+    cursor:pointer;
+    transition:transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .profile-card:hover{transform:translateY(-3px); box-shadow:0 8px 24px rgba(244,91,148,0.15);}
+  .profile-card:active{transform:translateY(0);}
+  .profile-emoji{font-size:2.6rem; display:block; margin-bottom:10px;}
+  .profile-name{font-family:var(--font-display); font-weight:700; font-size:1.1rem;}
+
+  /* PIN screen */
+  .pin-dots{display:flex; justify-content:center; gap:14px; margin:20px 0 28px;}
+  .pin-dot{
+    width:16px; height:16px; border-radius:50%;
+    border:2px solid var(--text-muted);
+    transition:all 0.15s ease;
+  }
+  .pin-dot.filled{background:var(--accent-pink); border-color:var(--accent-pink);}
+  .keypad{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:12px; max-width:280px; margin:0 auto;
+  }
+  .key{
+    background:var(--bg-panel-alt);
+    border:1px solid var(--border-soft);
+    color:var(--text-main);
+    font-family:var(--font-display);
+    font-size:1.3rem;
+    border-radius:16px;
+    padding:16px 0;
+    cursor:pointer;
+    user-select:none;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    line-height:1;
+  }
+  .key:active{background:var(--accent-pink); transform:scale(0.96);}
+  .key.wide{grid-column:span 1;}
+  .pin-error{color:var(--accent-pink); text-align:center; min-height:20px; font-size:0.9rem; margin-bottom:8px;}
+  .back-link{
+    color:var(--text-muted); text-decoration:none; font-size:0.9rem; display:inline-block; margin-top:18px; cursor:pointer;
+  }
+
+  /* Home */
+  .home-header{text-align:center; margin-bottom:28px;}
+  .home-date{color:var(--accent-gold); font-weight:600; font-size:0.95rem;}
+  .big-btn{
+    display:flex; align-items:center; gap:14px;
+    background:var(--bg-panel-alt);
+    border:1px solid var(--border-soft);
+    border-radius:18px;
+    padding:18px;
+    margin-bottom:14px;
+    cursor:pointer;
+    transition:transform 0.15s ease;
+  }
+  .big-btn:hover{transform:translateY(-2px);}
+  .big-btn .icon{font-size:1.8rem;}
+  .big-btn .label{font-family:var(--font-display); font-weight:600; font-size:1.05rem;}
+  .big-btn .desc{color:var(--text-muted); font-size:0.85rem; margin-top:2px;}
+  .status-pill{
+    display:inline-block; font-size:0.75rem; padding:3px 10px; border-radius:20px;
+    background:rgba(95,225,201,0.15); color:var(--accent-teal); margin-top:8px;
+  }
+
+  /* Entry form */
+  .field{margin-bottom:20px;}
+  label{display:block; font-family:var(--font-display); font-weight:600; margin-bottom:8px; font-size:0.95rem;}
+  label .hint{color:var(--text-muted); font-weight:400; font-size:0.8rem; display:block; margin-top:2px;}
+  textarea, input[type=text]{
+    width:100%; background:var(--bg-input); border:1px solid var(--border-soft);
+    border-radius:12px; color:var(--text-main); font-family:var(--font-body);
+    font-size:0.95rem; padding:12px 14px; resize:vertical;
+  }
+  textarea:focus, input:focus{outline:2px solid var(--accent-teal); outline-offset:1px;}
+  textarea{min-height:80px;}
+  .mood-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:10px;}
+  .mood-btn{
+    background:var(--bg-input); border:2px solid transparent; border-radius:14px;
+    padding:12px 4px; text-align:center; cursor:pointer; transition:all 0.15s ease;
+  }
+  .mood-btn .em{font-size:1.6rem; display:block;}
+  .mood-btn .lb{font-size:0.7rem; color:var(--text-muted); margin-top:4px; display:block;}
+  .mood-btn.selected{border-color:var(--mood-color, var(--accent-pink)); background:var(--bg-panel-alt);}
+  .gratitude-row{display:flex; align-items:center; gap:8px; margin-bottom:8px;}
+  .gratitude-row span{color:var(--accent-gold); font-size:1.1rem;}
+  .save-btn{
+    width:100%; background:linear-gradient(135deg, var(--accent-pink), var(--accent-lav));
+    border:none; color:#1a1030; font-family:var(--font-display); font-weight:700;
+    font-size:1.05rem; padding:16px; border-radius:16px; cursor:pointer; margin-top:8px;
+  }
+  .save-btn:active{transform:scale(0.98);}
+  .top-nav{display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;}
+  .nav-btn{
+    background:none; border:1px solid var(--border-soft); color:var(--text-muted);
+    border-radius:10px; padding:8px 12px; font-family:var(--font-body); cursor:pointer; font-size:0.85rem;
+  }
+  .save-msg{text-align:center; color:var(--accent-teal); font-size:0.9rem; min-height:20px; margin-top:10px;}
+
+  /* Sky view */
+  .sky-wrap{
+    position:relative; width:100%; height:420px; background:radial-gradient(ellipse at 50% 20%, #201a4a 0%, #0b0a1f 70%);
+    border-radius:20px; border:1px solid var(--border-soft); overflow:hidden; margin-bottom:16px;
+  }
+  .entry-star{
+    position:absolute; width:14px; height:14px; border-radius:50%;
+    cursor:pointer; box-shadow:0 0 10px 2px currentColor;
+    animation:twinkle 3s ease-in-out infinite;
+  }
+  .sky-empty{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    color:var(--text-muted); text-align:center; padding:20px; font-size:0.9rem;
+  }
+  .legend{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px;}
+  .legend-item{display:flex; align-items:center; gap:6px; font-size:0.75rem; color:var(--text-muted);}
+  .legend-dot{width:10px; height:10px; border-radius:50%;}
+
+  .day-modal-overlay{
+    display:none; position:fixed; inset:0; background:rgba(5,4,15,0.75); z-index:10;
+    align-items:center; justify-content:center; padding:20px;
+  }
+  .day-modal-overlay.active{display:flex;}
+  .day-modal{
+    background:var(--bg-panel); border:1px solid var(--border-soft); border-radius:18px;
+    padding:22px; max-width:420px; width:100%; max-height:80vh; overflow-y:auto;
+  }
+  .day-modal h3{font-size:1.1rem;}
+  .day-modal .block{margin-bottom:14px;}
+  .day-modal .block-label{font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.03em; margin-bottom:3px;}
+  .day-modal .block-value{font-size:0.95rem; white-space:pre-wrap;}
+  .close-modal{
+    background:var(--bg-panel-alt); border:1px solid var(--border-soft); color:var(--text-main);
+    border-radius:10px; padding:8px 16px; cursor:pointer; float:right; font-family:var(--font-body);
+  }
+</style>
+</head>
+<body>
+<div id="stars"></div>
+<div id="app">
+<div class="content">
+
+  <!-- Profile selection -->
+  <div class="screen active" id="screen-profile">
+    <h1>✨ Mon Journal</h1>
+    <p class="sub">Choisis ton prénom pour ouvrir ton journal.</p>
+    <div class="profile-grid">
+      <div class="profile-card" data-profile="natheo">
+        <span class="profile-emoji">🌙</span>
+        <span class="profile-name">Nathéo</span>
+      </div>
+      <div class="profile-card" data-profile="noah">
+        <span class="profile-emoji">⭐</span>
+        <span class="profile-name">Noah</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- PIN screen -->
+  <div class="screen" id="screen-pin">
+    <h2 id="pin-title">Ton code secret</h2>
+    <p class="sub">4 chiffres, juste pour toi.</p>
+    <div class="pin-dots" id="pin-dots">
+      <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+    </div>
+    <div class="pin-error" id="pin-error"></div>
+    <div class="keypad" id="keypad"></div>
+    <div style="text-align:center;"><span class="back-link" id="pin-back">← Changer de prénom</span></div>
+  </div>
+
+  <!-- Home -->
+  <div class="screen" id="screen-home">
+    <div class="home-header">
+      <h1 id="home-greeting">Salut !</h1>
+      <div class="home-date" id="home-date"></div>
+      <div id="today-status"></div>
+    </div>
+    <div class="big-btn" id="btn-write">
+      <span class="icon">📝</span>
+      <div>
+        <div class="label" id="write-label">Écrire ma journée</div>
+        <div class="desc">Humeur, note, gratitudes, fierté...</div>
+      </div>
+    </div>
+    <div class="big-btn" id="btn-sky">
+      <span class="icon">🌌</span>
+      <div>
+        <div class="label">Mon ciel d'étoiles</div>
+        <div class="desc">Revoir tous mes jours passés</div>
+      </div>
+    </div>
+    <div style="text-align:center; margin-top:10px;"><span class="back-link" id="home-back">← Changer de prénom</span></div>
+  </div>
+
+  <!-- Entry form -->
+  <div class="screen" id="screen-entry">
+    <div class="top-nav">
+      <button class="nav-btn" id="entry-back">← Retour</button>
+      <span id="entry-date-label" style="color:var(--text-muted); font-size:0.85rem;"></span>
+    </div>
+    <h2>Comment tu te sens ?</h2>
+    <div class="field">
+      <div class="mood-grid" id="mood-grid"></div>
+    </div>
+    <div class="field">
+      <label>Note de ma journée<span class="hint">Raconte ce qui s'est passé aujourd'hui</span></label>
+      <textarea id="f-note" placeholder="Aujourd'hui, j'ai..."></textarea>
+    </div>
+    <div class="field">
+      <label>Mes gratitudes du jour<span class="hint">3 choses pour lesquelles tu es reconnaissant(e)</span></label>
+      <div class="gratitude-row"><span>1.</span><input type="text" id="f-grat1" placeholder="Merci pour..."></div>
+      <div class="gratitude-row"><span>2.</span><input type="text" id="f-grat2" placeholder="Merci pour..."></div>
+      <div class="gratitude-row"><span>3.</span><input type="text" id="f-grat3" placeholder="Merci pour..."></div>
+    </div>
+    <div class="field">
+      <label>Ma fierté du jour</label>
+      <input type="text" id="f-fierte" placeholder="Je suis fier(e) de...">
+    </div>
+    <div class="field">
+      <label>Mon exploit</label>
+      <input type="text" id="f-exploit" placeholder="Aujourd'hui j'ai réussi à...">
+    </div>
+    <div class="field">
+      <label>Mon meilleur moment</label>
+      <input type="text" id="f-moment" placeholder="Le meilleur moment, c'était...">
+    </div>
+    <button class="save-btn" id="btn-save">Enregistrer ma journée ✨</button>
+    <div class="save-msg" id="save-msg"></div>
+  </div>
+
+  <!-- Sky view -->
+  <div class="screen" id="screen-sky">
+    <div class="top-nav">
+      <button class="nav-btn" id="sky-back">← Retour</button>
+      <span style="color:var(--text-muted); font-size:0.85rem;">Ton ciel d'étoiles</span>
+    </div>
+    <h2>🌌 Mes jours passés</h2>
+    <p class="sub">Chaque étoile est un jour où tu as écrit. La couleur montre ton humeur. Touche une étoile pour la revoir.</p>
+    <div class="sky-wrap" id="sky-wrap"></div>
+    <div class="legend" id="legend"></div>
+  </div>
+
+</div>
+</div>
+
+<div class="day-modal-overlay" id="day-modal-overlay">
+  <div class="day-modal" id="day-modal"></div>
+</div>
+
+<script>
+// ---------- Config ----------
+const PROFILES = {
+  natheo: { name:'Nathéo', pin:'0226', emoji:'🌙' },
+  noah:   { name:'Noah',   pin:'1224', emoji:'⭐' }
+};
+const MOODS = [
+  { key:'genial',  emoji:'🤩', label:'Génial',   color:'#ffd166' },
+  { key:'content', emoji:'😊', label:'Content',  color:'#5fe1c9' },
+  { key:'calme',   emoji:'😌', label:'Calme',    color:'#b39dff' },
+  { key:'aime',    emoji:'🥰', label:'Aimé(e)',  color:'#f45b94' },
+  { key:'fatigue', emoji:'😴', label:'Fatigué',  color:'#8b93c4' },
+  { key:'triste',  emoji:'😢', label:'Triste',   color:'#6fa8ff' },
+  { key:'enerve',  emoji:'😠', label:'Énervé',   color:'#ff6b6b' },
+  { key:'stresse', emoji:'😰', label:'Stressé',  color:'#c77dff' }
+];
+
+let currentProfile = null;
+let pinBuffer = '';
+let selectedMood = null;
+let currentEntryDate = todayKey();
+
+function todayKey(){
+  const d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function formatDateFR(dateStr){
+  const [y,m,d] = dateStr.split('-').map(Number);
+  const date = new Date(y, m-1, d);
+  return date.toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long' });
+}
+
+// ---------- Starfield background ----------
+function buildBackgroundStars(){
+  const container = document.getElementById('stars');
+  const count = 60;
+  for(let i=0;i<count;i++){
+    const s = document.createElement('div');
+    s.className = 'star-bg';
+    const size = Math.random()*2 + 1;
+    s.style.width = size+'px';
+    s.style.height = size+'px';
+    s.style.left = Math.random()*100+'%';
+    s.style.top = Math.random()*100+'%';
+    s.style.animationDelay = (Math.random()*3.5)+'s';
+    container.appendChild(s);
+  }
+}
+
+// ---------- Screen navigation ----------
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ---------- Profile selection ----------
+document.querySelectorAll('.profile-card').forEach(card=>{
+  card.addEventListener('click', ()=>{
+    currentProfile = card.dataset.profile;
+    pinBuffer = '';
+    document.getElementById('pin-title').textContent = 'Salut ' + PROFILES[currentProfile].name + ' !';
+    document.getElementById('pin-error').textContent = '';
+    updatePinDots();
+    showScreen('screen-pin');
+  });
+});
+document.getElementById('pin-back').addEventListener('click', ()=>{
+  currentProfile = null;
+  showScreen('screen-profile');
+});
+document.getElementById('home-back').addEventListener('click', ()=>{
+  currentProfile = null;
+  showScreen('screen-profile');
+});
+
+// ---------- PIN keypad ----------
+function buildKeypad(){
+  const keypad = document.getElementById('keypad');
+  const layout = ['1','2','3','4','5','6','7','8','9','','0','⌫'];
+  layout.forEach(k=>{
+    const btn = document.createElement('div');
+    btn.className = 'key';
+    if(k===''){ btn.style.visibility='hidden'; }
+    btn.textContent = k;
+    if(k !== ''){
+      btn.addEventListener('click', ()=> handleKey(k));
+    }
+    keypad.appendChild(btn);
+  });
+}
+function handleKey(k){
+  if(k === '⌫'){
+    pinBuffer = pinBuffer.slice(0,-1);
+  } else if(pinBuffer.length < 4){
+    pinBuffer += k;
+  }
+  updatePinDots();
+  if(pinBuffer.length === 4){
+    checkPin();
+  }
+}
+function updatePinDots(){
+  const dots = document.querySelectorAll('.pin-dot');
+  dots.forEach((d,i)=> d.classList.toggle('filled', i < pinBuffer.length));
+}
+function checkPin(){
+  const expected = PROFILES[currentProfile].pin;
+  if(pinBuffer === expected){
+    document.getElementById('pin-error').textContent = '';
+    enterHome();
+  } else {
+    document.getElementById('pin-error').textContent = 'Code incorrect, réessaie';
+    setTimeout(()=>{
+      pinBuffer = '';
+      updatePinDots();
+    }, 500);
+  }
+}
+
+// ---------- Home ----------
+async function enterHome(){
+  pinBuffer = '';
+  const p = PROFILES[currentProfile];
+  document.getElementById('home-greeting').textContent = p.emoji + ' Salut ' + p.name + ' !';
+  document.getElementById('home-date').textContent = capitalize(formatDateFR(todayKey()));
+  currentEntryDate = todayKey();
+  const existing = await loadEntry(currentProfile, currentEntryDate);
+  const statusEl = document.getElementById('today-status');
+  const label = document.getElementById('write-label');
+  if(existing){
+    statusEl.innerHTML = '<span class="status-pill">✓ Déjà écrit aujourd\'hui</span>';
+    label.textContent = 'Modifier ma journée';
+  } else {
+    statusEl.innerHTML = '';
+    label.textContent = 'Écrire ma journée';
+  }
+  showScreen('screen-home');
+}
+function capitalize(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+
+document.getElementById('btn-write').addEventListener('click', async ()=>{
+  await openEntryForm(currentEntryDate);
+});
+document.getElementById('btn-sky').addEventListener('click', ()=>{
+  buildSky();
+  showScreen('screen-sky');
+});
+document.getElementById('sky-back').addEventListener('click', enterHome);
+document.getElementById('entry-back').addEventListener('click', enterHome);
+
+// ---------- Entry form ----------
+function buildMoodGrid(){
+  const grid = document.getElementById('mood-grid');
+  MOODS.forEach(m=>{
+    const btn = document.createElement('div');
+    btn.className = 'mood-btn';
+    btn.style.setProperty('--mood-color', m.color);
+    btn.dataset.mood = m.key;
+    btn.innerHTML = '<span class="em">'+m.emoji+'</span><span class="lb">'+m.label+'</span>';
+    btn.addEventListener('click', ()=>{
+      selectedMood = m.key;
+      document.querySelectorAll('.mood-btn').forEach(b=>b.classList.remove('selected'));
+      btn.classList.add('selected');
+    });
+    grid.appendChild(btn);
+  });
+}
+
+async function openEntryForm(dateKey){
+  currentEntryDate = dateKey;
+  document.getElementById('entry-date-label').textContent = capitalize(formatDateFR(dateKey));
+  document.getElementById('save-msg').textContent = '';
+  const existing = await loadEntry(currentProfile, dateKey);
+  selectedMood = existing ? existing.mood : null;
+  document.querySelectorAll('.mood-btn').forEach(b=> b.classList.toggle('selected', b.dataset.mood === selectedMood));
+  document.getElementById('f-note').value = existing ? existing.note || '' : '';
+  document.getElementById('f-grat1').value = existing && existing.gratitudes ? existing.gratitudes[0]||'' : '';
+  document.getElementById('f-grat2').value = existing && existing.gratitudes ? existing.gratitudes[1]||'' : '';
+  document.getElementById('f-grat3').value = existing && existing.gratitudes ? existing.gratitudes[2]||'' : '';
+  document.getElementById('f-fierte').value = existing ? existing.fierte || '' : '';
+  document.getElementById('f-exploit').value = existing ? existing.exploit || '' : '';
+  document.getElementById('f-moment').value = existing ? existing.meilleurMoment || '' : '';
+  showScreen('screen-entry');
+}
+
+document.getElementById('btn-save').addEventListener('click', async ()=>{
+  const msg = document.getElementById('save-msg');
+  if(!selectedMood){
+    msg.style.color = 'var(--accent-pink)';
+    msg.textContent = 'Choisis d\'abord une humeur !';
+    return;
+  }
+  const entry = {
+    mood: selectedMood,
+    note: document.getElementById('f-note').value.trim(),
+    gratitudes: [
+      document.getElementById('f-grat1').value.trim(),
+      document.getElementById('f-grat2').value.trim(),
+      document.getElementById('f-grat3').value.trim()
+    ],
+    fierte: document.getElementById('f-fierte').value.trim(),
+    exploit: document.getElementById('f-exploit').value.trim(),
+    meilleurMoment: document.getElementById('f-moment').value.trim(),
+    savedAt: new Date().toISOString()
+  };
+  const ok = await saveEntry(currentProfile, currentEntryDate, entry);
+  msg.style.color = 'var(--accent-teal)';
+  msg.textContent = ok ? 'Journée enregistrée ✨' : 'Oups, la sauvegarde a échoué. Réessaie.';
+  if(ok){
+    setTimeout(()=> enterHome(), 700);
+  }
+});
+
+// ---------- Storage helpers ----------
+function storageKey(profile, dateKey){
+  return 'entry:' + profile + ':' + dateKey;
+}
+async function saveEntry(profile, dateKey, entry){
+  try{
+    const result = await window.storage.set(storageKey(profile, dateKey), JSON.stringify(entry));
+    return !!result;
+  } catch(e){
+    console.error('Erreur de sauvegarde', e);
+    return false;
+  }
+}
+async function loadEntry(profile, dateKey){
+  try{
+    const result = await window.storage.get(storageKey(profile, dateKey));
+    return result ? JSON.parse(result.value) : null;
+  } catch(e){
+    return null;
+  }
+}
+async function listEntries(profile){
+  try{
+    const result = await window.storage.list('entry:' + profile + ':');
+    if(!result || !result.keys) return [];
+    const entries = [];
+    for(const key of result.keys){
+      try{
+        const r = await window.storage.get(key);
+        if(r){
+          const dateKey = key.split(':')[2];
+          entries.push({ date: dateKey, data: JSON.parse(r.value) });
+        }
+      } catch(e){ /* skip unreadable entry */ }
+    }
+    return entries;
+  } catch(e){
+    return [];
+  }
+}
+
+// ---------- Sky view ----------
+function seededRandom(str){
+  let hash = 0;
+  for(let i=0;i<str.length;i++){ hash = (hash*31 + str.charCodeAt(i)) & 0xffffffff; }
+  return function(){
+    hash = (hash*1103515245 + 12345) & 0x7fffffff;
+    return (hash % 1000) / 1000;
+  };
+}
+async function buildSky(){
+  const wrap = document.getElementById('sky-wrap');
+  wrap.innerHTML = '';
+  const entries = await listEntries(currentProfile);
+  if(entries.length === 0){
+    wrap.innerHTML = '<div class="sky-empty">Ton ciel est encore vide.<br>Écris ta première journée pour faire apparaître ta première étoile !</div>';
+    document.getElementById('legend').innerHTML = '';
+    return;
+  }
+  entries.sort((a,b)=> a.date.localeCompare(b.date));
+  entries.forEach(e=>{
+    const moodDef = MOODS.find(m=>m.key === e.data.mood) || MOODS[1];
+    const rand = seededRandom(e.date + currentProfile);
+    const x = 6 + rand()*88;
+    const y = 8 + rand()*80;
+    const star = document.createElement('div');
+    star.className = 'entry-star';
+    star.style.left = x+'%';
+    star.style.top = y+'%';
+    star.style.background = moodDef.color;
+    star.style.color = moodDef.color;
+    star.style.animationDelay = (rand()*3)+'s';
+    star.title = formatDateFR(e.date);
+    star.addEventListener('click', ()=> openDayModal(e.date, e.data, moodDef));
+    wrap.appendChild(star);
+  });
+  const legend = document.getElementById('legend');
+  legend.innerHTML = '';
+  MOODS.forEach(m=>{
+    const item = document.createElement('div');
+    item.className = 'legend-item';
+    item.innerHTML = '<span class="legend-dot" style="background:'+m.color+'"></span>'+m.emoji+' '+m.label;
+    legend.appendChild(item);
+  });
+}
+function openDayModal(dateKey, data, moodDef){
+  const modal = document.getElementById('day-modal');
+  modal.innerHTML = '';
+  const close = document.createElement('button');
+  close.className = 'close-modal';
+  close.textContent = '✕';
+  close.addEventListener('click', ()=> document.getElementById('day-modal-overlay').classList.remove('active'));
+  modal.appendChild(close);
+  const title = document.createElement('h3');
+  title.textContent = moodDef.emoji + ' ' + capitalize(formatDateFR(dateKey));
+  modal.appendChild(title);
+  addBlock(modal, 'Humeur', moodDef.label);
+  if(data.note) addBlock(modal, 'Note de la journée', data.note);
+  const grats = (data.gratitudes||[]).filter(g=>g);
+  if(grats.length) addBlock(modal, 'Gratitudes', grats.map((g,i)=>(i+1)+'. '+g).join('\n'));
+  if(data.fierte) addBlock(modal, 'Fierté du jour', data.fierte);
+  if(data.exploit) addBlock(modal, 'Exploit', data.exploit);
+  if(data.meilleurMoment) addBlock(modal, 'Meilleur moment', data.meilleurMoment);
+  const editBtn = document.createElement('button');
+  editBtn.className = 'save-btn';
+  editBtn.style.marginTop = '10px';
+  editBtn.textContent = 'Modifier ce jour';
+  editBtn.addEventListener('click', ()=>{
+    document.getElementById('day-modal-overlay').classList.remove('active');
+    openEntryForm(dateKey);
+  });
+  modal.appendChild(editBtn);
+  document.getElementById('day-modal-overlay').classList.add('active');
+}
+function addBlock(modal, label, value){
+  const block = document.createElement('div');
+  block.className = 'block';
+  block.innerHTML = '<div class="block-label">'+label+'</div><div class="block-value"></div>';
+  block.querySelector('.block-value').textContent = value;
+  modal.appendChild(block);
+}
+document.getElementById('day-modal-overlay').addEventListener('click', (e)=>{
+  if(e.target.id === 'day-modal-overlay'){ e.target.classList.remove('active'); }
+});
+
+// ---------- Init ----------
+buildBackgroundStars();
+buildKeypad();
+buildMoodGrid();
+</script>
+</body>
+</html>
